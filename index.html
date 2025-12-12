@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Document Viewer</title>
+
+  <!-- Mammoth.js for DOCX rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      padding: 30px;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+    }
+
+    .upload-box {
+      padding: 25px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+      margin-bottom: 25px;
+    }
+
+    #viewer-title {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    #output {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+      min-height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    /* Make docx colors & formatting visible */
+    #output h1, #output h2, #output h3 {
+      color: inherit;
+    }
+
+    #output p {
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="upload-box">
+    <h2>📂 Upload a File</h2>
+    <input type="file" id="fileInput">
+  </div>
+
+  <div id="viewer-title">📄 File Contents</div>
+  <div id="output">Upload a file to display contents here…</div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const output = document.getElementById("output");
+
+    fileInput.addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const name = file.name.toLowerCase();
+
+      // TEXT FILES
+      if (name.endsWith(".txt") || name.endsWith(".json") || name.endsWith(".csv")) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          output.textContent = reader.result;
+        };
+        reader.readAsText(file);
+      }
+
+      // DOCX FILES
+      else if (name.endsWith(".docx")) {
+        const reader = new FileReader();
+
+        reader.onload = async () => {
+          try {
+            const arrayBuffer = reader.result;
+            const result = await mammoth.convertToHtml({
+              arrayBuffer: arrayBuffer
+            }, {
+              styleMap: [
+                "p => p:fresh",
+                "b => strong",
+                "i => em"
+              ]
+            });
+
+            // Render HTML with formatting
+            output.innerHTML = result.value;
+
+          } catch (err) {
+            output.textContent = "Error reading DOCX: " + err.message;
+          }
+        };
+
+        reader.readAsArrayBuffer(file);
+      }
+
+      else {
+        output.textContent = "❌ Unsupported file. Only .txt, .json, .csv, .docx allowed.";
+      }
+    });
+  </script>
+
+</body>
+</html>
